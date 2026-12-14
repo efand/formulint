@@ -10,6 +10,8 @@
 
 Spreadsheet bugs rarely announce themselves. A `SUM` that stops one row short still returns a number. An `INDEX/MATCH` whose ranges are off by one still returns a number, just the wrong one. formulint reads every formula with openpyxl's formula tokenizer (not regex), checks it against a small set of rules that catch the mistakes people actually make, and explains each finding in plain English.
 
+![formulint output on examples/sample.xlsx](docs/screenshot.svg)
+
 It runs three ways: as a **CLI** for you and your CI, as a **Python API**, and as an **MCP server** so Claude, Cursor or Copilot can audit a workbook for you.
 
 ## Install
