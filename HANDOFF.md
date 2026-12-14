@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated: 14 Dec 2026, 21:50 WIB (Aruko).
+Last updated: 14 Dec 2026, 22:15 WIB (Aruko).
 
 ## What this is
 
@@ -17,6 +17,23 @@ OSS project (target: OpenAI's "Codex for Open Source" program, which looks at re
 - Rules FL001, FL101, FL102, FL201, FL202, FL203, FL204, FL301, FL401, FL501 (see README).
 - Python >= 3.10, because the `mcp` SDK needs it. The server works with mcp 2.x (MCPServer) and 1.x (FastMCP).
 - Good first issues #1 (.xlsm/.xltx), #2 (SARIF output) and #3 (IFERROR rule) are open. Topics are set.
+
+## Registries and directories (status 14 Dec 2026, 22:15 WIB)
+
+- **Official MCP Registry: live** as io.github.efand/formulint 0.1.0
+  (https://registry.modelcontextprotocol.io/v0/servers?search=io.github.efand/formulint).
+  Published by .github/workflows/mcp-registry.yml with GitHub OIDC (no secrets). release.yml calls it after
+  every PyPI publish, so **bump both version fields in server.json on each release**. It can also be run by hand.
+  PyPI ownership is verified by the mcp-name line in README.md.
+- **awesome-mcp-servers (punkpeye): PR open**, https://github.com/punkpeye/awesome-mcp-servers/pull/23043
+  (fork efand/awesome-mcp-servers, branch add-formulint, Developer Tools). Their CONTRIBUTING asks for a Glama
+  backlink before merge. When the Glama listing exists, add its badge to our README and to the PR line.
+- **mcp.so: submitted** through the free route, a comment on chatmcp/mcpso#1
+  (https://github.com/chatmcp/mcpso/issues/1#issuecomment-7703188966). Their web form is paid.
+- **Glama: not listed yet** (glama.ai/mcp/servers/efand/formulint returns 404). It reportedly also picks up
+  official-registry servers. Otherwise: "Add Server" form at https://glama.ai/mcp/servers (browser, GitHub sign-in).
+- **PulseMCP:** submissions paused. Their submit page says they ingest from the official registry automatically.
+- **Smithery:** needs a Smithery account and an MCPB bundle for stdio servers (https://smithery.ai). Not done.
 
 ## Layout
 
@@ -41,12 +58,10 @@ workflow release.yml, environment pypi. There is no PyPI token on the box, and n
 
 ## Next steps
 
-- Registry submissions (Bos/Zheyla decide when): the official MCP Registry via mcp-publisher with server.json
-  (GitHub auth as efand; the README already carries the mcp-name line PyPI verification needs), then other directories.
+- Follow up on the awesome-mcp-servers PR once Glama lists formulint (badge); consider Smithery (MCPB bundle).
 - Release plan: v0.1.1 (wk 1) fixes from real files and docs; v0.2.0 (wk 2-3) SARIF and [tool.formulint] config;
   v0.3.0 (wk 4-5) .xlsm/.xltx and the IFERROR/approximate-lookup rules; v0.4.0 (wk 6-7) inline ignores, baseline,
   pre-commit hook; v0.5.0 (wk 8) circular references and an HTML report.
-- Bump actions/checkout and setup-python when Node-24 versions ship (CI shows deprecation notes).
 
 ## Open questions
 
