@@ -149,6 +149,25 @@ claude mcp add formulint -- uvx formulint mcp
 }
 ```
 
+**Docker** (no Python needed; mount the folder with your workbooks read-only):
+
+```bash
+docker build -t formulint https://github.com/efand/formulint.git
+```
+
+```json
+{
+  "mcpServers": {
+    "formulint": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "-v", "/path/to/workbooks:/data:ro", "formulint"]
+    }
+  }
+}
+```
+
+Inside the container, pass paths like `/data/forecast.xlsx`.
+
 If you installed with pip instead, use `"command": "formulint", "args": ["mcp"]`.
 
 Then ask: *"Check ~/Downloads/forecast.xlsx and fix the worst problems first."*
