@@ -25,7 +25,10 @@ INSTRUCTIONS = (
     "Pass absolute paths."
 )
 
-server = _Server("formulint", instructions=INSTRUCTIONS)
+try:
+    server = _Server("formulint", instructions=INSTRUCTIONS, version=__version__)
+except Exception:  # mcp 1.x FastMCP has no version argument
+    server = _Server("formulint", instructions=INSTRUCTIONS)
 
 
 def _path(path: str) -> str:
