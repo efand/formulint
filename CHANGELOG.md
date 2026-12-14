@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `--format sarif` for SARIF 2.1.0 reports with workbook paths and cell locations.
+
 ## [0.1.0] - 2026-12-14
 
 First release.

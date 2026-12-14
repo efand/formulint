@@ -69,3 +69,43 @@ def test_list_and_explain(capsys):
 def test_rules_command(capsys):
     assert main(["rules"]) == 0
     assert "FL501" in capsys.readouterr().out
+
+
+def test_sarif_output(capsys):
+    from formulint import check
+    from formulint.rules import RULES
+
+    assert main([str(SAMPLE), "--format", "sarif"]) == 1
+    log = json.loads(capsys.readouterr().out)
+    assert log["version"] == "2.1.0"
+    (run,) = log["runs"]
+    driver = run["tool"]["driver"]
+    assert driver["name"] == "formulint"
+    assert driver["rules"] == [
+        {"id": rule.id, "name": rule.name, "shortDescription": {"text": rule.summary}} for rule in RULES.values()
+    ]
+    levels = {"error": "error", "warning": "warning", "info": "note"}
+    for result, finding in zip(run["results"], check(SAMPLE).findings, strict=True):
+        assert result["ruleId"] == finding.rule
+        assert result["level"] == levels[finding.severity.value]
+        assert finding.location in result["message"]["text"]
+        assert finding.message in result["message"]["text"]
+        (location,) = result["locations"]
+        assert location["physicalLocation"] == {"artifactLocation": {"uri": SAMPLE.as_uri()}}
+        assert location["logicalLocations"][0]["name"] == finding.location
+
+
+def test_sarif_multiple_workbooks(make_xlsx, monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    first = make_xlsx({"Sales": {"D7": "=TODAY()"}}).rename("Q1 #1.xlsx")
+    second = make_xlsx({"Sales": {"D8": "=TODAY()"}})
+    assert main([first.name, second.name, "-f", "sarif", "--select", "FL301"]) == 0
+    (run,) = json.loads(capsys.readouterr().out)["runs"]
+    uris = [r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in run["results"]]
+    assert uris == ["Q1%20%231.xlsx", second.name]
+
+
+def test_sarif_clean_workbook(make_xlsx, capsys):
+    path = make_xlsx({"Sales": {"A1": 1}})
+    assert main([str(path), "-f", "sarif"]) == 0
+    assert json.loads(capsys.readouterr().out)["runs"][0]["results"] == []

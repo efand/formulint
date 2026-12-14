@@ -1,15 +1,18 @@
-"""Text, JSON and Markdown renderers for a Report."""
+"""Text, JSON, Markdown and SARIF renderers for a Report."""
 
 from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
+from urllib.parse import quote
 
 from rich.console import Console
 from rich.markup import escape
 from rich.text import Text
 
 from .models import Report, Severity
+from .rules import RULES
 
 STYLE = {Severity.ERROR: "bold red", Severity.WARNING: "yellow", Severity.INFO: "cyan"}
 
@@ -82,3 +85,33 @@ def render_markdown(report: Report) -> str:
             f"{_md(f.suggestion)} |"
         )
     return "\n".join(lines) + "\n"
+
+
+def render_sarif(report: Report, *others: Report) -> str:
+    """Render one SARIF run for all workbooks checked in this invocation."""
+    rules = [{"id": r.id, "name": r.name, "shortDescription": {"text": r.summary}} for r in RULES.values()]
+    levels = {Severity.ERROR: "error", Severity.WARNING: "warning", Severity.INFO: "note"}
+    results = []
+    for workbook in (report, *others):
+        path = Path(workbook.path)
+        uri = path.as_uri() if path.is_absolute() else quote(path.as_posix())
+        for f in workbook.findings:
+            location = {
+                "physicalLocation": {"artifactLocation": {"uri": uri}},
+                "logicalLocations": [{"name": f.location}],
+            }
+            results.append(
+                {
+                    "ruleId": f.rule,
+                    "level": levels[f.severity],
+                    "message": {"text": f"{f.location}: {f.message}"},
+                    "locations": [location],
+                }
+            )
+    run = {"tool": {"driver": {"name": "formulint", "rules": rules}}, "results": results}
+    log = {
+        "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [run],
+    }
+    return json.dumps(log, indent=2, ensure_ascii=False)

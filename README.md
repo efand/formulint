@@ -77,6 +77,16 @@ formulint rules                              # the rule table
 
 **Exit codes:** `0` nothing at or above `--fail-on` (default `warning`), `1` findings, `2` bad arguments or unreadable file. `--fail-on error` makes it a gate that only trips on real errors.
 
+**GitHub code scanning:** Run from the repository root and pass the resulting file to
+`github/codeql-action/upload-sarif`. Use `--fail-on never` to keep findings from stopping the upload.
+
+```bash
+formulint book.xlsx --format sarif --fail-on never > formulint.sarif
+```
+
+Multiple workbooks share one SARIF 2.1.0 run. Each result points to the workbook and names the
+cell (e.g. `Sales!D7`) in the message and logical location, not as a source line.
+
 **Python:**
 
 ```python
@@ -163,7 +173,6 @@ Then ask: *"Check ~/Downloads/forecast.xlsx and fix the worst problems first."*
 
 ## Roadmap
 
-- SARIF output, so findings show up in GitHub code scanning
 - `[tool.formulint]` config in `pyproject.toml`, inline ignores and a baseline file
 - `.xlsm` / `.xltx` support with tests
 - More rules: `IFERROR` that hides real errors, approximate-match lookups on unsorted data, circular references

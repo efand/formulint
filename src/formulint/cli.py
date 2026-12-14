@@ -12,7 +12,7 @@ from rich.table import Table
 from . import __version__
 from .checker import check
 from .models import Severity
-from .output import render_markdown, render_text
+from .output import render_markdown, render_sarif, render_text
 from .rules import RULES
 
 EXIT_OK, EXIT_FINDINGS, EXIT_USAGE = 0, 1, 2
@@ -33,7 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="Other commands: 'formulint rules' lists the rules, 'formulint mcp' starts the MCP server (stdio).",
     )
     p.add_argument("files", nargs="+", metavar="FILE", help=".xlsx workbook(s) to check")
-    p.add_argument("--format", "-f", choices=["text", "json", "markdown"], default="text")
+    p.add_argument("--format", "-f", choices=["text", "json", "markdown", "sarif"], default="text")
     p.add_argument(
         "--select",
         action="append",
@@ -94,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
 
     worst = 0
     outputs = []
+    sarif_reports = []
     for path in args.files:
         try:
             if args.explain:
@@ -120,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.format == "json":
             outputs.append(report.to_dict())
+        elif args.format == "sarif":
+            sarif_reports.append(report)
         elif args.format == "markdown":
             print(render_markdown(report))
         else:
@@ -127,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
         if report.findings:
             worst = max(worst, max(f.severity.rank for f in report.findings))
 
+    if sarif_reports:
+        print(render_sarif(*sarif_reports))
     if args.format == "json" and outputs:
         if len(outputs) == 1:
             print(render_json_dict(outputs[0]))
