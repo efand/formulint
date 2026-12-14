@@ -1,0 +1,37 @@
+name: MCP Registry
+
+# Publishes server.json to the official MCP Registry (registry.modelcontextprotocol.io)
+# as io.github.efand/formulint, authenticating with GitHub Actions OIDC (no secrets).
+# Runs after each PyPI release (called from release.yml) and can be run by hand.
+# The registry checks PyPI ownership through the "mcp-name:" line in README.md.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.31
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Wait for the version in server.json to be on PyPI
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('server.json'))['version'])")
+          for i in $(seq 1 30); do
+            if curl -fsS "https://pypi.org/pypi/formulint/$version/json" > /dev/null; then exit 0; fi
+            sleep 20
+          done
+          echo "formulint $version is not on PyPI" && exit 1
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - run: ./mcp-publisher validate
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

@@ -5,9 +5,10 @@ name: Release
 #   Account > Publishing > Add a new pending publisher
 #   PyPI project: formulint, owner: efand, repository: formulint,
 #   workflow: release.yml, environment: pypi
-# Until that exists, set the repository variable PYPI_PUBLISH=true only after
-# the publisher is added; the publish job is skipped otherwise, so a tag never
-# shows a red failure. Re-run any time with "Run workflow" (workflow_dispatch).
+# The publish job only runs when the repository variable PYPI_PUBLISH is "true"
+# (set once the publisher exists), so a tag never shows a red failure.
+# Re-run any time with "Run workflow" (workflow_dispatch). After PyPI, the
+# MCP Registry entry is updated by mcp-registry.yml.
 
 on:
   push:
@@ -21,14 +22,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: pip install build twine
       - run: python -m build
       - run: twine check --strict dist/*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -43,8 +44,15 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  mcp-registry:
+    needs: publish
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/mcp-registry.yml
