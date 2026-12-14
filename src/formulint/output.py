@@ -24,11 +24,12 @@ def render_text(report: Report, console: Console, verbose: bool = True) -> None:
         line.append(f"{f.rule}", style=STYLE[f.severity])
         line.append(f" {f.severity.value:<7} ", style=STYLE[f.severity])
         line.append(f.message)
-        console.print(line, highlight=False, soft_wrap=False)
+        console.print(line, highlight=False, soft_wrap=True)
         if verbose:
-            console.print(f"    [dim]formula[/dim]  {escape(f.formula)}", highlight=False)
-            console.print(f"    [dim]why[/dim]      {escape(f.explanation)}", highlight=False)
-            console.print(f"    [dim]fix[/dim]      [green]{escape(f.suggestion)}[/green]", highlight=False)
+            console.print(f"    [dim]formula[/dim]  {escape(f.formula)}", highlight=False, soft_wrap=True)
+            console.print(f"    [dim]why[/dim]      {escape(f.explanation)}", highlight=False, soft_wrap=True)
+            fix = f"    [dim]fix[/dim]      [green]{escape(f.suggestion)}[/green]"
+            console.print(fix, highlight=False, soft_wrap=True)
             console.print()
     counts = report.counts()
     summary = Text()
