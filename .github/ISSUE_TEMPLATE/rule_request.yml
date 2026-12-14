@@ -1,0 +1,16 @@
+name: Rule idea
+description: Suggest a new check
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The spreadsheet mistake
+      description: What goes wrong, with an example formula
+    validations:
+      required: true
+  - type: textarea
+    id: detect
+    attributes:
+      label: How could it be detected?
+      description: Rough idea is fine. What would be a false alarm?
