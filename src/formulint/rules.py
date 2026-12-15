@@ -568,6 +568,71 @@ def check_hardcoded(ctx: WorkbookContext) -> Iterator[Finding]:
         )
 
 
+# --------------------------------------------------------------------------- FL402
+
+_LOOKUP_FUNCTIONS = frozenset({"VLOOKUP", "HLOOKUP", "MATCH", "XMATCH", "XLOOKUP"})
+_ERROR_HANDLERS = frozenset({"IFERROR", "IFNA"})
+_ARITHMETIC_OPERATORS = frozenset({"+", "-", "*", "/", "^"})
+
+
+def _unhandled_formula_parts(parsed: ParsedFormula, arg: list[Token]) -> tuple[bool, bool]:
+    """Find lookups and binary arithmetic, excluding nested error handlers."""
+    lookup = arithmetic = False
+    guarded_depth = 0
+    for token in arg:
+        if guarded_depth:
+            guarded_depth += (token.subtype == Token.OPEN) - (token.subtype == Token.CLOSE)
+            continue
+        call = parsed.call_by_token.get(id(token))
+        if call is not None:
+            if call.name in _ERROR_HANDLERS:
+                guarded_depth = 1
+            elif call.name in _LOOKUP_FUNCTIONS:
+                lookup = True
+        elif token.type == Token.OP_IN and token.value in _ARITHMETIC_OPERATORS:
+            arithmetic = True
+    return lookup, arithmetic
+
+
+def _looks_like_zero_or_blank(arg: list[Token]) -> bool:
+    if len(arg) != 1 or arg[0].type != Token.OPERAND:
+        return False
+    token = arg[0]
+    if token.subtype == Token.TEXT:
+        return token.value == '""'
+    if token.subtype != Token.NUMBER:
+        return False
+    try:
+        return float(token.value) == 0
+    except ValueError:
+        return False
+
+
+def check_broad_iferror(ctx: WorkbookContext) -> Iterator[Finding]:
+    for cell, parsed in _parsed(ctx):
+        for call in parsed.calls:
+            if call.name != "IFERROR" or len(call.args) != 2 or not all(call.args):
+                continue
+            lookup, arithmetic = _unhandled_formula_parts(parsed, call.args[0])
+            if lookup:
+                message = "IFERROR around a lookup hides errors other than #N/A"
+                suggestion = "Use IFNA if a missing lookup is the only error you expect."
+            elif arithmetic and _looks_like_zero_or_blank(call.args[1]):
+                message = "IFERROR can turn a calculation error into zero or blank"
+                suggestion = "Check the expected inputs before calculating and leave unexpected errors visible."
+            else:
+                continue
+            yield _finding(
+                "FL402",
+                cell,
+                message,
+                "IFERROR replaces every error, including #REF!, #NAME? or #DIV/0!. "
+                "A fallback can make a broken formula look like a valid result.",
+                suggestion,
+            )
+            break
+
+
 # --------------------------------------------------------------------------- FL501
 
 
@@ -698,6 +763,7 @@ RULES: dict[str, Rule] = {
             check_volatile,
         ),
         Rule("FL401", "hardcoded-number", Severity.INFO, "Literal number inside a formula", check_hardcoded),
+        Rule("FL402", "broad-iferror", Severity.INFO, "IFERROR can hide unexpected errors", check_broad_iferror),
         Rule(
             "FL501",
             "inconsistent-formula",

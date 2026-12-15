@@ -103,6 +103,7 @@ Each finding carries `rule`, `name`, `severity`, `sheet`, `cell`, `formula`, `me
 | FL204 | undefined-name | error | Names that are not a reference, defined name or table (would be `#NAME?`) |
 | FL301 | volatile-function | info | `NOW`, `TODAY`, `RAND`, `RANDBETWEEN`, `INFO`, `CELL`; `OFFSET` and `INDIRECT` are warnings |
 | FL401 | hardcoded-number | info | Numbers typed inside formulas. `0, 1, -1, 2, 100` and settings arguments (a VLOOKUP column, ROUND digits...) are allowed. Copied blocks are reported once. |
+| FL402 | broad-iferror | info | IFERROR hides unexpected lookup errors or replaces arithmetic errors with zero or blank; use IFNA when only a missing lookup is expected. |
 | FL501 | inconsistent-formula | warning | A cell whose formula breaks the R1C1 pattern of the cells above and below (or left and right) |
 
 ## MCP server

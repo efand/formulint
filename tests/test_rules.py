@@ -215,3 +215,50 @@ def test_select_and_ignore(make_xlsx):
     assert {f.rule for f in check(path, ignore=["hardcoded-number"]).findings} == {"FL301"}
     with pytest.raises(ValueError):
         check(path, select=["FL999"])
+
+
+@pytest.mark.parametrize(
+    ("formula", "suggestion"),
+    [
+        ("=IFERROR(VLOOKUP(A2,B2:C20,2,FALSE),0)", "IFNA"),
+        ('=IFERROR(ROUND(HLOOKUP(A2,B2:C20,2,FALSE),2),"missing")', "IFNA"),
+        ("=IFERROR(INDEX(B2:B20,MATCH(A2,C2:C20,0)),0)", "IFNA"),
+        ("=IFERROR(_xlfn.XLOOKUP(A2,B2:B20,C2:C20),0)", "IFNA"),
+        ("=IFERROR((MATCH(A2,B2:B20,0)),0)", "IFNA"),
+        ("=IFERROR(A2/B2*C2,0)", "unexpected"),
+        ('=IFERROR((A2-B2)^2,"")', "unexpected"),
+        ("=IFERROR(SUM(A2+B2),0.0)", "unexpected"),
+        ("=IF(A2,IFERROR(B2/C2,0),FALSE)", "unexpected"),
+        ("=IFERROR(IFERROR(A2/B2,0),0)", "unexpected"),
+    ],
+)
+def test_broad_iferror_reports_without_calculated_values(make_xlsx, formula, suggestion):
+    path = make_xlsx({"S": {"D2": formula}})
+    (finding,) = rules_of(check(path), "FL402")
+    assert finding.name == "broad-iferror"
+    assert finding.severity is Severity.INFO
+    assert finding.cell == "D2"
+    assert "#REF!" in finding.explanation
+    assert suggestion in finding.suggestion
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        ("=IFNA(VLOOKUP(A2,B2:C20,2,FALSE),0)"),
+        ("=IFERROR(A2,0)"),
+        ("=IFERROR(A2/B2,1)"),
+        ('=IFERROR(A2/B2,"not calculated")'),
+        ('=IFERROR(A2&B2,"")'),
+        ('=IFERROR(A2>B2,"")'),
+        ("=IFERROR(A2,VLOOKUP(B2,C2:D20,2,FALSE))"),
+        ('=IFERROR("VLOOKUP(A2,B2:C20,2,FALSE) /",0)'),
+        ("=IFERROR(IFNA(MATCH(A2,B2:B20,0),0),0)"),
+        ("=IFERROR(INDEX(A2:A20,1),0)"),
+        ("=IFERROR(-A2,0)"),
+        ("=IFERROR(A2)"),
+    ],
+)
+def test_broad_iferror_avoids_out_of_scope_formulas(make_xlsx, formula):
+    path = make_xlsx({"S": {"D2": formula}})
+    assert not rules_of(check(path), "FL402")
