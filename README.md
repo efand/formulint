@@ -6,7 +6,7 @@
 [![PyPI](https://img.shields.io/pypi/v/formulint.svg)](https://pypi.org/project/formulint/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**A linter for Excel formulas.** Point it at an `.xlsx` and it tells you which cells are wrong, why, and what to type instead.
+**A linter for Excel formulas.** Point it at an `.xlsx`, `.xlsm`, or `.xltx` file and it tells you which cells are wrong, why, and what to type instead.
 
 Spreadsheet bugs rarely announce themselves. A `SUM` that stops one row short still returns a number. An `INDEX/MATCH` whose ranges are off by one still returns a number, just the wrong one. formulint reads every formula with openpyxl's formula tokenizer (not regex), checks it against a small set of rules that catch the mistakes people actually make, and explains each finding in plain English.
 
@@ -177,14 +177,13 @@ Then ask: *"Check ~/Downloads/forecast.xlsx and fix the worst problems first."*
 - **Cached results.** FL101 reads the values Excel stored the last time the file was calculated. A file written by a script and never opened has none, and formulint says so. It does not recalculate.
 - FL501 compares a cell with its neighbours on both sides, so the first and last cells of a block (often headers and totals) are never flagged. A mistake in the very last row is missed.
 - 3D references (`Sheet1:Sheet3!A1`) and structured table references are skipped by the range rules.
-- Tested on `.xlsx`. `.xlsm` and `.xltx` load through openpyxl but are not covered by tests yet.
+- Tested on `.xlsx`, `.xlsm` workbooks, and `.xltx` templates. VBA macros are not loaded or executed.
 - Dynamic-array spill ranges (`A1#`) are treated as the anchor cell.
 
 ## Roadmap
 
 - SARIF output, so findings show up in GitHub code scanning
 - `[tool.formulint]` config in `pyproject.toml`, inline ignores and a baseline file
-- `.xlsm` / `.xltx` support with tests
 - More rules: `IFERROR` that hides real errors, approximate-match lookups on unsorted data, circular references
 - A pre-commit hook
 

@@ -32,7 +32,12 @@ def build_parser() -> argparse.ArgumentParser:
         "inconsistent formulas, explained in plain English.",
         epilog="Other commands: 'formulint rules' lists the rules, 'formulint mcp' starts the MCP server (stdio).",
     )
-    p.add_argument("files", nargs="+", metavar="FILE", help=".xlsx workbook(s) to check")
+    p.add_argument(
+        "files",
+        nargs="+",
+        metavar="FILE",
+        help="Excel workbook(s) to check (.xlsx, .xlsm, .xltx). VBA macros are not loaded or executed.",
+    )
     p.add_argument("--format", "-f", choices=["text", "json", "markdown"], default="text")
     p.add_argument(
         "--select",
