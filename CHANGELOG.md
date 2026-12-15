@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Dockerfile for running the MCP server in a container.
 - The MCP server reports its version in serverInfo.
+- FL402: flag IFERROR around lookups or arithmetic with a zero/blank fallback.
 
 ## [0.1.0] - 2026-12-14
 
