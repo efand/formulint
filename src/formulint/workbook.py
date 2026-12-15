@@ -106,8 +106,8 @@ def _formula_text(value: Any) -> str | None:
 def load(path: str | os.PathLike[str], allow_numbers: frozenset[float] = frozenset()) -> WorkbookContext:
     """Read every formula cell, plus literal values and cached results."""
     path = os.fspath(path)
-    wb = load_workbook(path, data_only=False)
-    wbv = load_workbook(path, data_only=True)
+    wb = load_workbook(path, data_only=False, keep_vba=False)
+    wbv = load_workbook(path, data_only=True, keep_vba=False)
     cells: list[FormulaCell] = []
     by_loc: dict[tuple[str, int, int], FormulaCell] = {}
     literals: dict[tuple[str, int, int], Any] = {}
